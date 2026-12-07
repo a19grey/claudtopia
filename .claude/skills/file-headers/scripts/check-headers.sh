@@ -7,7 +7,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
-AUTHOR_MARK="@author Son Nguyen"
+# Upstream files carry Son Nguyen's header; files added by this fork carry Alex Krause's.
+AUTHOR_MARK="@author \(Son Nguyen\|Alex Krause\)"
 
 missing=0
 while IFS= read -r f; do

@@ -197,6 +197,7 @@ import { Bot, GitBranch, Clock, Wrench, Cpu, Coins } from "lucide-react";
 import { useNavigate } from "react-router";
 import { AgentStatusBadge } from "./StatusBadge";
 import { OpenInEditor } from "./OpenInEditor";
+import { OpenInTerminal } from "./OpenInTerminal";
 import { TodoProgressIndicator } from "./TodoProgressIndicator";
 import { effectiveAgentStatus, isAgentAwaitingInput, agentAwaitingReason } from "../lib/types";
 import type { Agent, Session } from "../lib/types";
@@ -509,6 +510,7 @@ export function AgentCard({
           )}
           <span className="font-mono flex-shrink-0">{agent.session_id.slice(0, 8)}</span>
         </span>
+        {isMain && session && <OpenInTerminal session={session} compact />}
         {showEditor && isMain && session && <OpenInEditor session={session} compact />}
       </div>
     </div>

@@ -1077,6 +1077,10 @@ export interface Session {
   /** Working directory the CLI was launched from, or null if never reported.
    *  Maps to `sessions.cwd`. Example: `"/Users/dev/project"`. */
   cwd: string | null;
+  /** Deep link that focuses the terminal pane the session runs in (Warp's
+   *  `warp://session/<id>`); null when the session's terminal did not provide one.
+   *  Maps to `sessions.terminal_focus_url`. */
+  terminal_focus_url?: string | null;
   /** Model id reported by the session's SessionStart hook; null if unknown.
    *  Maps to `sessions.model`. Example: `"claude-opus-4-8"`. */
   model: string | null;

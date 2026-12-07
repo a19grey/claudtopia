@@ -193,6 +193,7 @@ import { useNavigate } from "react-router";
 import { FolderOpen, Bot, Clock, Coins, Cpu } from "lucide-react";
 import { SessionStatusBadge } from "./StatusBadge";
 import { OpenInEditor } from "./OpenInEditor";
+import { OpenInTerminal } from "./OpenInTerminal";
 import {
   effectiveSessionStatus,
   isSessionAwaitingInput,
@@ -363,6 +364,7 @@ export function SessionCard({ session, onClick, statusDisplay = "badge" }: Sessi
             {session.cwd}
           </p>
         )}
+        <OpenInTerminal session={session} compact />
         <OpenInEditor session={session} compact />
       </div>
 

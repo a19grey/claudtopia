@@ -256,6 +256,7 @@ import { isRemoteDataRefreshMessage } from "../lib/remoteDataEvents";
 import { useDataScope, type ProviderScope } from "../lib/dataScope";
 import { SessionStatusBadge } from "../components/StatusBadge";
 import { OpenInEditor } from "../components/OpenInEditor";
+import { OpenInTerminal } from "../components/OpenInTerminal";
 import { TodoProgressIndicator } from "../components/TodoProgressIndicator";
 import { EmptyState } from "../components/EmptyState";
 import { TableRowSkeleton } from "../components/Skeleton";
@@ -859,6 +860,7 @@ export function Sessions() {
                     >
                       <div className="flex items-center gap-2">
                         <span>{session.cwd ? truncate(session.cwd, 30) : "-"}</span>
+                        <OpenInTerminal session={session} compact />
                         <OpenInEditor session={session} compact />
                       </div>
                     </td>

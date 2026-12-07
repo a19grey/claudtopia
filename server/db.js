@@ -1340,6 +1340,14 @@ try {
   db.prepare("ALTER TABLE sessions ADD COLUMN repo_remote_url TEXT").run();
 }
 
+// Migrate: add `terminal_focus_url`, the deep link that focuses the terminal
+// pane a session runs in (Warp's WARP_FOCUS_URL, forwarded by hook-handler.js).
+try {
+  db.prepare("SELECT terminal_focus_url FROM sessions LIMIT 1").get();
+} catch {
+  db.prepare("ALTER TABLE sessions ADD COLUMN terminal_focus_url TEXT").run();
+}
+
 // Dashboard run records predate provider-aware launching. Keep existing rows
 // as Claude Code runs and add the Codex-specific sandbox metadata without
 // rebuilding the table, preserving installed users' run history.
@@ -1891,6 +1899,11 @@ const stmts = {
   // repository identity that a client already used for cross-machine mapping.
   setSessionRepoRemoteUrl: db.prepare(
     "UPDATE sessions SET repo_remote_url = ? WHERE id = ? AND (repo_remote_url IS NULL OR repo_remote_url = '')"
+  ),
+  // Latest pane wins: a session resumed in another pane must point there. The
+  // inequality guard makes repeat hooks from the same pane a SQL no-op.
+  setSessionTerminalFocusUrl: db.prepare(
+    "UPDATE sessions SET terminal_focus_url = ? WHERE id = ? AND COALESCE(terminal_focus_url, '') != ?"
   ),
   // Used only when an imported Codex snapshot is promoted to its matching live
   // rollout. The byte cursors move with it in codex-ingest before this pointer

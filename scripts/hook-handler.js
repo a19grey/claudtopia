@@ -51,6 +51,19 @@ process.stdin.on("end", () => {
     parsedData = { raw: input };
   }
 
+  // Warp exports a deep link that focuses the pane this session runs in. Pass
+  // it along so the dashboard can offer a jump back to that pane.
+  const focusUrl = process.env.WARP_FOCUS_URL;
+  if (
+    typeof focusUrl === "string" &&
+    /^warp:\/\/session\/[A-Za-z0-9-]{8,64}$/.test(focusUrl) &&
+    parsedData &&
+    typeof parsedData === "object" &&
+    !Array.isArray(parsedData)
+  ) {
+    parsedData.terminal_focus_url = focusUrl;
+  }
+
   const payload = {
     hook_type: hookType,
     data: parsedData,

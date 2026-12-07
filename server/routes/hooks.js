@@ -271,6 +271,8 @@ function recoverInterruptedSession(sessionId, fullSess, mainAgentId, reasonSuffi
  * @param {Record<string, unknown>} data Sanitized hook payload.
  * @returns {object|null} Current session row, or null after a failed insert.
  */
+const { WARP_FOCUS_URL_RE: TERMINAL_FOCUS_URL_RE } = require("../lib/terminal-focus");
+
 function ensureSession(sessionId, data, origin = null) {
   let session = stmts.getSession.get(sessionId);
   const repoRemoteUrl = sanitizeRepoRemoteUrl(data.repo_remote_url);
@@ -338,6 +340,23 @@ function ensureSession(sessionId, data, origin = null) {
   if (typeof data.transcript_path === "string" && data.transcript_path) {
     stmts.setSessionTranscriptPath.run(data.transcript_path, sessionId);
   }
+  // Terminal deep link from the hook's environment. Only local hooks count (a
+  // remote machine's pane cannot be focused here), and only the exact Warp
+  // session shape is stored because the dashboard renders it as a link.
+  if (
+    !(origin && origin.remotePush) &&
+    typeof data.terminal_focus_url === "string" &&
+    TERMINAL_FOCUS_URL_RE.test(data.terminal_focus_url)
+  ) {
+    const focusUrl = data.terminal_focus_url;
+    if (stmts.setSessionTerminalFocusUrl.run(focusUrl, sessionId, focusUrl).changes > 0) {
+      session = stmts.getSession.get(sessionId);
+      broadcast("session_updated", session);
+    }
+  }
+  // The link belongs on the session row only; keep it out of the stored event
+  // payload so it does not travel with exports.
+  delete data.terminal_focus_url;
   // Cursor currently emits the Claude-compatible hook envelope but stores its
   // transcript under ~/.cursor. Provider identity must therefore come from the
   // durable transcript path, not from the event names. Repair pre-v2.2.2 rows

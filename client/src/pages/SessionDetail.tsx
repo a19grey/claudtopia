@@ -297,6 +297,7 @@ import { TodoProgressPanel } from "../components/TodoProgressPanel";
 import { ConversationView } from "../components/conversation/ConversationView";
 import { SessionStatusBadge, AgentStatusBadge, REASON_ICONS } from "../components/StatusBadge";
 import { OpenInEditor } from "../components/OpenInEditor";
+import { OpenInTerminal } from "../components/OpenInTerminal";
 import { CopyButton } from "../components/event-views/primitives";
 import {
   effectiveSessionStatus,
@@ -954,7 +955,8 @@ export function SessionDetail() {
               <CopyButton text={session.cwd} />
             </div>
           )}
-          <div className="mt-2">
+          <div className="mt-2 flex items-center gap-2">
+            <OpenInTerminal session={session} />
             <OpenInEditor session={session} />
           </div>
         </div>
