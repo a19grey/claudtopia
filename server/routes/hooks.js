@@ -272,6 +272,7 @@ function recoverInterruptedSession(sessionId, fullSess, mainAgentId, reasonSuffi
  * @returns {object|null} Current session row, or null after a failed insert.
  */
 const { WARP_FOCUS_URL_RE: TERMINAL_FOCUS_URL_RE } = require("../lib/terminal-focus");
+const sessionReplies = require("../lib/session-replies");
 
 function ensureSession(sessionId, data, origin = null) {
   let session = stmts.getSession.get(sessionId);
@@ -1518,6 +1519,31 @@ router.post("/codex", (req, res) => {
   });
 });
 
+// Long-poll for scripts/reply-wait.js: answers when the user replies to this
+// session from the dashboard, or tells the hook to stop waiting.
+router.get("/reply-wait", async (req, res) => {
+  const { session_id: sessionId, owner } = req.query;
+  const started = Number(req.query.started);
+  if (
+    typeof sessionId !== "string" ||
+    !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(sessionId) ||
+    typeof owner !== "string" ||
+    !/^[0-9-]{1,40}$/.test(owner) ||
+    !Number.isFinite(started)
+  ) {
+    return res.status(400).json({
+      error: { code: "INVALID_INPUT", message: "session_id, owner and started are required" },
+    });
+  }
+  // Only sessions this dashboard already tracks can wait, which bounds the map.
+  if (!stmts.getSession.get(sessionId)) return res.json({ cancel: true });
+  const waiting = sessionReplies.wait(sessionId, owner, started);
+  res.on("close", () => {
+    if (!res.writableEnded) sessionReplies.abandon(sessionId, owner);
+  });
+  res.json(await waiting);
+});
+
 router.post("/event", (req, res) => {
   let { hook_type, data } = req.body;
   if (!hook_type || !data) {
@@ -1539,6 +1565,21 @@ router.post("/event", (req, res) => {
   hook_type = normalized.hookType;
   data = normalized.data;
   const result = processEvent(hook_type, data, remotePush ? { remotePush: true } : null);
+  if (
+    hook_type === "Stop" &&
+    !remotePush &&
+    typeof data.session_id === "string" &&
+    typeof data.last_assistant_message === "string"
+  ) {
+    sessionReplies.setSaid(data.session_id, data.last_assistant_message);
+  }
+  // Typing in the terminal (or ending the session) beats a dashboard reply.
+  if (
+    (hook_type === "UserPromptSubmit" || hook_type === "SessionEnd") &&
+    typeof data.session_id === "string"
+  ) {
+    sessionReplies.cancel(data.session_id);
+  }
   if (!result) {
     return res.status(400).json({
       error: { code: "MISSING_SESSION", message: "session_id is required in data" },

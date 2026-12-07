@@ -1049,7 +1049,7 @@ export class GameEngine {
     g.textAlign = "center";
     g.textBaseline = "alphabetic";
     if (world && state) {
-      // Town labels: small, and only once the camera is close enough for a
+      // Town labels: small, at the bottom edge of the island, and only once the camera is close enough for a
       // name to be useful. Where two would collide, the town that needs you
       // (then the busier one) keeps its label.
       const labelAlpha = Math.min(1, (S - TOWN_LABEL_ZOOM) / 0.1);
@@ -1063,7 +1063,7 @@ export class GameEngine {
         for (const d of ordered) {
           const place = world.districts.get(d.key);
           if (!place) continue;
-          const [x, y] = this.toScreen(place.px, place.py - HS * 4.2 * K * 1.5);
+          const [x, y] = this.toScreen(place.px, place.py + HS * 4.7 * K * 1.5);
           if (x < -150 || x > W + 150 || y < -30 || y > H + 30) continue;
           const name = short(d.name, 22);
           const w = g.measureText(name).width + 14;

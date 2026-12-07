@@ -41,7 +41,7 @@ import {
   type Score,
 } from "./mapState";
 import { STYLES } from "./styles";
-import { gameApi, jumpToSession } from "./warp";
+import { gameApi, jumpToSession, replyState, replyToSession } from "./warp";
 
 const shellQuote = (value: string): string => `'${value.replace(/'/g, `'\\''`)}'`;
 
@@ -152,6 +152,12 @@ export default function GameMode() {
   const audioRef = useRef<GameAudio | null>(null);
   const demoRef = useRef<DemoSource | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const replyRef = useRef<HTMLTextAreaElement | null>(null);
+  const lastBeaconRef = useRef<string | null>(null);
+  const [reply, setReply] = useState("");
+  const [canReply, setCanReply] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
 
   // Raw data lives in refs: it changes many times a second and only the
   // derived GameWorldState should cause a render.
@@ -318,6 +324,7 @@ export default function GameMode() {
     const engine = new GameEngine(canvas, {
       onSelect: (id) => {
         setOpenId(id);
+        if (id) lastBeaconRef.current = id;
         if (!id) {
           setOverflowKey(null);
           engine.setGhost(null);
@@ -492,11 +499,23 @@ export default function GameMode() {
     [toast]
   );
 
-  const nextBeacon = useCallback(() => {
-    const first = world ? needyQueue(world)[0] : undefined;
-    if (first) pick(first);
-    else toast("No beacons lit. Enjoy the view.");
-  }, [world, pick, toast]);
+  const nextBeacon = useCallback(
+    (skipId?: string) => {
+      const all = world ? needyQueue(world) : [];
+      // The card opens only when the camera lands, so step from the last stop
+      // asked for (or the last building opened): pressing again mid-flight
+      // still moves on. Wraps round after the last one.
+      const from = skipId ?? lastBeaconRef.current ?? openId;
+      const at = all.findIndex((s) => s.id === from);
+      const queue = [...all.slice(at + 1), ...all.slice(0, at + 1)].filter((s) => s.id !== skipId);
+      const next = queue[0];
+      lastBeaconRef.current = next?.id ?? null;
+      if (next) pick(next);
+      else if (!skipId) toast("No beacons lit. Enjoy the view.");
+      return Boolean(next);
+    },
+    [world, openId, pick, toast]
+  );
 
   const jump = useCallback(
     async (s: GameSession) => {
@@ -574,6 +593,54 @@ export default function GameMode() {
   }, [prefs, toast]);
 
   const open = find(openId);
+  const openNeedy = open && needsYou(open.state) ? open.id : null;
+
+  // A reply box is offered only while the session's reply hook is waiting, so
+  // what is typed here is sure to reach the terminal session.
+  useEffect(() => {
+    setReply("");
+    setCanReply(false);
+    setSaid(null);
+    if (!openNeedy) return;
+    if (demoRef.current) {
+      setCanReply(true);
+      return;
+    }
+    let live = true;
+    const check = () =>
+      void replyState(openNeedy).then((state) => {
+        if (!live) return;
+        setCanReply(state.listening);
+        setSaid(state.said);
+      });
+    check();
+    const timer = window.setInterval(check, 4000);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [openNeedy]);
+
+  const sendReply = useCallback(async () => {
+    const text = reply.trim();
+    if (!open || !text || sending) return;
+    const demo = demoRef.current;
+    if (demo) {
+      if (demo.resolve(open.id)) dirtyRef.current = true;
+    } else {
+      setSending(true);
+      const result = await replyToSession(open.id, text);
+      setSending(false);
+      if (!result.ok) {
+        toast(`Not sent: ${result.message}`);
+        return;
+      }
+    }
+    setReply("");
+    setCanReply(false);
+    toast(`Reply sent to ${open.name}`);
+    if (!nextBeacon(open.id)) setOpenId(null);
+  }, [reply, open, sending, toast, nextBeacon]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -590,7 +657,10 @@ export default function GameMode() {
         engineRef.current?.setGhost(null);
       } else if (key === "h") nextBeacon();
       else if (key === "j" && open) void jump(open);
-      else if (e.key === "/") {
+      else if (key === "r" && replyRef.current) {
+        e.preventDefault();
+        replyRef.current.focus();
+      } else if (e.key === "/") {
         e.preventDefault();
         searchRef.current?.focus();
       }
@@ -736,7 +806,7 @@ export default function GameMode() {
       <button
         type="button"
         className="gm-honk"
-        onClick={nextBeacon}
+        onClick={() => nextBeacon()}
         aria-label="Fly to the next session that needs you"
       >
         Next
@@ -818,13 +888,45 @@ export default function GameMode() {
                         : open.slot === null && open.state !== "hidden"
                           ? "Quiet. Its town is full, so it has no building."
                           : "Quiet for a while."}
+              {said && needsYou(open.state) && <div className="gm-said">{said}</div>}
               {lastLine(open.session.prompt_preview) && (
                 <small>You last said: {lastLine(open.session.prompt_preview)}</small>
               )}
             </div>
+            {canReply && needsYou(open.state) && (
+              <div className="gm-reply">
+                <textarea
+                  ref={replyRef}
+                  value={reply}
+                  rows={2}
+                  maxLength={20000}
+                  placeholder="Reply here (R). Enter sends, Shift+Enter for a new line."
+                  aria-label={`Reply to ${open.name}`}
+                  onChange={(e) => setReply(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      void sendReply();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="gm-btn gm-go"
+                  disabled={!reply.trim() || sending}
+                  onClick={() => void sendReply()}
+                >
+                  {sending ? "Sending" : "Send"}
+                </button>
+              </div>
+            )}
             <div className="gm-row">
               {(demoMode || open.session.terminal_focus_url) && (
-                <button type="button" className="gm-btn gm-go" onClick={() => void jump(open)}>
+                <button
+                  type="button"
+                  className={`gm-btn${canReply ? "" : " gm-go"}`}
+                  onClick={() => void jump(open)}
+                >
                   Jump to Warp
                 </button>
               )}
@@ -855,8 +957,8 @@ export default function GameMode() {
       </div>
 
       <div className="gm-note">
-        {demoMode ? "Demo sessions · " : ""}drag, zoom, tap a building · H next beacon · / search ·
-        J jump
+        {demoMode ? "Demo sessions · " : ""}drag, zoom, tap a building · H next beacon · R reply · /
+        search · J jump
       </div>
 
       {!entered && (

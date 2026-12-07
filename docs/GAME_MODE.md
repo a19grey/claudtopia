@@ -38,10 +38,26 @@ Town names appear once you zoom in a little; session names appear a bit closer. 
 | --- | --- |
 | Drag, scroll or pinch | Pan and zoom |
 | Click a building | Open its card |
-| `H` or **Next beacon** | Fly to the session that has waited longest |
+| `H` or **Next beacon** | Fly to the session that has waited longest. Press again for the next one; after the last it starts over |
+| `R` | Type a reply to the open session (see below) |
 | `J` | Jump to the open session's terminal |
 | `/` | Search sessions and repos, including ones no longer on the map |
 | `Esc` | Close the card or search |
+
+## Replying from the card
+
+When a session has finished its turn and is waiting for you, its card shows what it last said and a reply box. Type, press Enter, and the reply goes to the live session in its terminal, in any terminal app. The map then flies to the next beacon. Shift+Enter adds a new line.
+
+How it works: the hook installer adds a second `Stop` hook, [`scripts/reply-wait.js`](../scripts/reply-wait.js), marked `asyncRewake`. Claude Code runs it in the background each time a session stops. It waits on the dashboard, and when you send a reply it exits with code 2, which wakes the idle session with your text. It stops waiting as soon as you type in the terminal instead, when the session ends, or after 12 hours.
+
+Things to know:
+
+- The reply box appears only while that session's hook is waiting, so a reply is never sent into the void. Sessions started before you installed this version may need a restart to pick the hook up.
+- In the terminal the reply shows as "Stop hook feedback", not as a message you typed, and the session is told it came from the dashboard. Slash commands sent this way are read as plain text.
+- It answers a session waiting at its prompt. It cannot answer a permission prompt or other dialog: use the jump for those.
+- Claude Code only. What a session last said is held in memory for the card and is not written to the database.
+- `POST /api/game/reply` accepts browser requests only from the dashboard's own origin. Like the rest of the API, it trusts anything else that can reach the port, so keep the dashboard on loopback or set a dashboard token.
+- To turn it off, run the hook installer with `CCAM_NO_REPLY_HOOK=1`. That removes the hook, and the reply box never appears.
 
 ## Jumping to the terminal
 
@@ -89,5 +105,6 @@ Styles: `factory`, `neon`, `tudor`, `desert`, `alpine`. Repos without an entry g
 ## Limits
 
 - The Warp jump has been used on macOS only.
+- Replies from the card rely on Claude Code's `asyncRewake` hooks and were tried on Claude Code 2.1.337 on macOS.
 - Music and sound are generated in the browser and start only after you click **Enter**.
 - A town shows six sessions. When it is full, a session that needs you takes the plot of the quietest one.

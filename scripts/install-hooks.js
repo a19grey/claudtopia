@@ -128,6 +128,37 @@ function makeHookEntry(hookType, dashboardPort = null) {
   return entry;
 }
 
+// The reply hook is a second Stop entry. `asyncRewake` makes Claude Code run
+// it in the background while the session sits idle; it wakes the session only
+// when the user sends a reply from the dashboard (see scripts/reply-wait.js).
+// The timeout is the script's own 12 h limit plus a minute.
+const REPLY_HOOK = path.resolve(__dirname, "reply-wait.js").replace(/\\/g, "/");
+const REPLY_HOOK_TIMEOUT_S = 12 * 60 * 60 + 60;
+
+function makeReplyEntry(dashboardPort = null) {
+  const portAssignment = dashboardPort
+    ? `process.env.CLAUDE_DASHBOARD_PORT='${dashboardPort}';`
+    : "";
+  return {
+    matcher: "*",
+    hooks: [
+      {
+        type: "command",
+        command: `node -e "${portAssignment}if(require('fs').existsSync(process.argv[1]))require(process.argv[1])" "${REPLY_HOOK}"`,
+        asyncRewake: true,
+        timeout: REPLY_HOOK_TIMEOUT_S,
+      },
+    ],
+  };
+}
+
+function isReplyEntry(entry) {
+  return (
+    Array.isArray(entry.hooks) &&
+    entry.hooks.some((h) => typeof h.command === "string" && h.command.includes("reply-wait.js"))
+  );
+}
+
 function isOurEntry(entry) {
   // Matches old format (entry.command) and new format (entry.hooks[].command)
   if (entry.command && entry.command.includes("hook-handler.js")) return true;
@@ -220,6 +251,12 @@ function installHooks(silent = false, { automatic = false, dashboardPort = null 
       installed++;
     }
   }
+
+  // Dashboard replies to live sessions. CCAM_NO_REPLY_HOOK=1 leaves it out (and
+  // removes one installed earlier).
+  const stopEntries = settings.hooks.Stop.filter((entry) => !isReplyEntry(entry));
+  if (!envFlag("CCAM_NO_REPLY_HOOK")) stopEntries.push(makeReplyEntry(resolvedDashboardPort));
+  settings.hooks.Stop = stopEntries;
 
   const dir = path.dirname(settingsPath);
   fs.mkdirSync(dir, { recursive: true });

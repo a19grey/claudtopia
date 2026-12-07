@@ -1,7 +1,7 @@
 /**
  * @file warp.ts
- * @description Game mode's bridge to the server: the jump-to-terminal action
- * and the small /api/game helpers (repos, styles, layout). The focus mechanism
+ * @description Game mode's bridge to the server: the jump-to-terminal action,
+ * replies to a live session, and the small /api/game helpers (repos, styles, layout). The focus mechanism
  * itself lives behind the server's terminal adapters, so nothing here is
  * specific to Warp beyond the button label.
  * @author Alex Krause
@@ -47,5 +47,33 @@ export async function jumpToSession(sessionId: string): Promise<JumpResult> {
     return { ok: true };
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "Jump failed" };
+  }
+}
+
+export interface ReplyState {
+  /** A reply typed here would reach the live terminal session. */
+  listening: boolean;
+  /** What the session said when it last stopped, if known. */
+  said: string | null;
+}
+
+export async function replyState(sessionId: string): Promise<ReplyState> {
+  try {
+    return await request<ReplyState>(`/reply/state?sessionId=${encodeURIComponent(sessionId)}`);
+  } catch {
+    return { listening: false, said: null };
+  }
+}
+
+/** Send a reply to a live terminal session. Never throws. */
+export async function replyToSession(sessionId: string, text: string): Promise<JumpResult> {
+  try {
+    await request<{ ok: true }>("/reply", {
+      method: "POST",
+      body: JSON.stringify({ sessionId, text }),
+    });
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Reply failed" };
   }
 }

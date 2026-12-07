@@ -95,6 +95,7 @@ Monitor Claude Code, Cursor, and Codex sessions in real time. Follow conversatio
 When you run a dozen agent sessions at once, a table of rows is slow to read. Game mode draws them as a map you can read at a glance:
 
 - **Who needs you:** a session blocked on a permission prompt, waiting for a reply, or stopped on an error lights a beacon. Press `H` to fly to the one that has waited longest.
+- **Reply without leaving the map:** when a session is waiting at its prompt, its card shows what it last said and a reply box. Your reply reaches the live session in any terminal, through a background hook.
 - **One click to the terminal:** in Warp, **Jump to Warp** focuses the exact tab and pane the session runs in. In any other terminal you get the session page and a `claude --resume` command to paste.
 - **What is busy:** working sessions smoke, subagents appear as outbuildings, and a building grows with the work its session has done.
 - **A map you can learn:** repos and sessions keep their places, and each building has its own look, so you find a session by sight.

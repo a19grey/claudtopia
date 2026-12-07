@@ -13,6 +13,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { stmts } = require("../db");
 const { focusSession } = require("../lib/terminal-focus");
+const sessionReplies = require("../lib/session-replies");
 
 const router = Router();
 
@@ -160,8 +161,59 @@ router.post("/focus", async (req, res) => {
   res.json(result);
 });
 
+// Whether a session's reply hook is waiting (so the card offers a reply box
+// only where a reply will actually arrive) and what the session last said.
+router.get("/reply/state", (req, res) => {
+  const sessionId = typeof req.query.sessionId === "string" ? req.query.sessionId : "";
+  res.json({
+    listening: sessionReplies.isListening(sessionId),
+    said: sessionReplies.getSaid(sessionId),
+  });
+});
+
+// Send a reply to a live terminal session through its waiting reply hook.
+router.post("/reply", async (req, res) => {
+  // A reply becomes a prompt in the user's session, so refuse any browser
+  // request that does not come from this dashboard's own pages.
+  const origin = req.headers.origin;
+  if (origin) {
+    let sameHost = false;
+    try {
+      sameHost = new URL(origin).host === req.headers.host;
+    } catch {
+      /* malformed Origin */
+    }
+    if (!sameHost) {
+      return res
+        .status(403)
+        .json({ error: { code: "FORBIDDEN", message: "Replies must come from the dashboard" } });
+    }
+  }
+  const sessionId = req.body?.sessionId;
+  const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+  if (typeof sessionId !== "string" || !sessionId || !text) {
+    return res
+      .status(400)
+      .json({ error: { code: "INVALID_INPUT", message: "sessionId and text are required" } });
+  }
+  if (text.length > sessionReplies.MAX_REPLY_LENGTH) {
+    return res.status(413).json({ error: { code: "TOO_LONG", message: "That reply is too long" } });
+  }
+  if (!stmts.getSession.get(sessionId)) {
+    return res.status(404).json({ error: { code: "NOT_FOUND", message: "Session not found" } });
+  }
+  const delivered = await sessionReplies.deliver(sessionId, text, router.replyCollectMs);
+  if (!delivered) {
+    return res.status(409).json({
+      error: { code: "NOT_LISTENING", message: "That session is not waiting for a reply here" },
+    });
+  }
+  res.json({ ok: true });
+});
+
 // Test seam: tests replace this so no real terminal is focused.
 router.focusRunner = undefined;
+router.replyCollectMs = undefined;
 router.resolveRepo = resolveRepo;
 
 module.exports = router;
