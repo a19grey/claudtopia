@@ -290,6 +290,7 @@ import {
   Clock,
   Cloud,
   Columns3,
+  Gamepad2,
   Database,
   DollarSign,
   Eraser,
@@ -556,6 +557,7 @@ export const PAGE_COMMANDS: {
 }[] = [
   { to: "/", icon: LayoutDashboard, navKey: "nav:dashboard" },
   { to: "/kanban", icon: Columns3, navKey: "nav:agentBoard" },
+  { to: "/game", icon: Gamepad2, navKey: "nav:gameMode" },
   { to: "/sessions", icon: FolderOpen, navKey: "nav:sessions" },
   { to: "/activity", icon: Activity, navKey: "nav:activityFeed" },
   { to: "/analytics", icon: BarChart3, navKey: "nav:analytics" },

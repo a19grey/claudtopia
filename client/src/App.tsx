@@ -225,7 +225,7 @@
  * ============================================================================= */
 
 import { BrowserRouter, Routes, Route, useLocation } from "react-router";
-import { useCallback } from "react";
+import { lazy, Suspense, useCallback } from "react";
 import { Layout } from "./components/Layout";
 import { DocumentTitle } from "./components/DocumentTitle";
 import { SplashScreen } from "./components/SplashScreen";
@@ -245,6 +245,10 @@ import { useNotifications } from "./hooks/useNotifications";
 import { useSoundCues } from "./hooks/useSoundCues";
 import { eventBus } from "./lib/eventBus";
 import type { WSMessage } from "./lib/types";
+
+// Game mode is a separate full-screen view; loading it lazily keeps its canvas
+// engine and fonts out of the dashboard bundle.
+const GameMode = lazy(() => import("./game/GameMode"));
 
 /**
  * API reference pages are served by Express, not the React dashboard. Keep
@@ -283,6 +287,14 @@ export default function App() {
       <DashboardOnboarding />
       <DocumentTitle />
       <Routes>
+        <Route
+          path="game"
+          element={
+            <Suspense fallback={null}>
+              <GameMode />
+            </Suspense>
+          }
+        />
         <Route element={<Layout wsConnected={connected} />}>
           <Route index element={<Dashboard />} />
           <Route path="kanban" element={<KanbanBoard />} />

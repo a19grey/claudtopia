@@ -81,6 +81,28 @@ Monitor Claude Code, Cursor, and Codex sessions in real time. Follow conversatio
   <em>Live fleet state, active work, recent events, cost, and system health.</em>
 </p>
 
+## Game mode: Agent Town
+
+> [!NOTE]
+> This is a fork of [hoangsonww/Claude-Code-Agent-Monitor](https://github.com/hoangsonww/Claude-Code-Agent-Monitor) (CCAM) that adds **Game mode** and a jump from any session to its [Warp](https://www.warp.dev) pane. Everything else is upstream CCAM, unchanged.
+
+<p align="center">
+  <a href="images/game-mode-overview.jpg"><img src="images/game-mode-overview.jpg" alt="Game mode: a hex map where each town is a repo and each building is a session" width="100%"></a>
+  <br>
+  <em>Every repo is a town, every session a building. Beacons mark the sessions waiting for you.</em>
+</p>
+
+When you run a dozen agent sessions at once, a table of rows is slow to read. Game mode draws them as a map you can read at a glance:
+
+- **Who needs you:** a session blocked on a permission prompt, waiting for a reply, or stopped on an error lights a beacon. Press `H` to fly to the one that has waited longest.
+- **One click to the terminal:** in Warp, **Jump to Warp** focuses the exact tab and pane the session runs in. In any other terminal you get the session page and a `claude --resume` command to paste.
+- **What is busy:** working sessions smoke, subagents appear as outbuildings, and a building grows with the work its session has done.
+- **A map you can learn:** repos and sessions keep their places, and each building has its own look, so you find a session by sight.
+
+Try it without any setup: start CCAM and open `/game?demo=1`. For real sessions, open **Game Mode** in the sidebar. To get Warp links, run this fork's `npm run install-hooks` and start your sessions in Warp.
+
+Full guide: [docs/GAME_MODE.md](./docs/GAME_MODE.md).
+
 ## See what your agents are doing
 
 CCAM combines native hooks with provider-aware transcript discovery. It stays local by default and turns agent activity into a searchable, durable operational record.

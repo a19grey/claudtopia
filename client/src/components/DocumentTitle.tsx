@@ -186,6 +186,8 @@ export function DocumentTitle() {
     title = t("sessions");
   } else if (path.startsWith("/kanban")) {
     title = t("agentBoard");
+  } else if (path.startsWith("/game")) {
+    title = t("gameMode");
   } else if (path.startsWith("/activity")) {
     title = t("activityFeed");
   } else if (path.startsWith("/analytics")) {

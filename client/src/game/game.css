@@ -1,0 +1,450 @@
+/**
+ * Game mode HUD. Scoped under
+ * .game-mode so nothing leaks into the dashboard's own styles.
+ * Voice: warm, cosy, calm; a toy world you glance at, never nag.
+ * @author Alex Krause
+ */
+.game-mode {
+  --paper: #fffaf0;
+  --ink: #3b3226;
+  --soft: #7a6c5a;
+  --terra: #d9734e;
+  --mustard: #e9b949;
+  --sage: #7fae6e;
+  --line: #eadfca;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: #7fb8c4;
+  color: var(--ink);
+  color-scheme: light;
+  font:
+    16px/1.45 Nunito,
+    ui-rounded,
+    system-ui,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.game-mode *,
+.game-mode *::before,
+.game-mode *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.game-mode canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  display: block;
+  cursor: grab;
+}
+.game-mode .gm-sticker {
+  background: var(--paper);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 3px #fff,
+    3px 5px 0 3px rgba(59, 50, 38, 0.18);
+}
+.game-mode button,
+.game-mode a.gm-btn,
+.game-mode a.gm-ib {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.game-mode button:focus-visible,
+.game-mode a:focus-visible,
+.game-mode input:focus-visible {
+  outline: 3px solid var(--terra);
+  outline-offset: 2px;
+}
+.gm-hud {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  pointer-events: none;
+  flex-wrap: wrap;
+}
+.gm-hud > * {
+  pointer-events: auto;
+}
+.gm-brand {
+  padding: 8px 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.gm-brand h1 {
+  font:
+    600 20px/1 Fredoka,
+    sans-serif;
+  margin: 0;
+  color: var(--ink);
+}
+.gm-stat {
+  font:
+    600 15px/1 Fredoka,
+    sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.gm-coin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--mustard);
+  box-shadow: inset -2px -2px 0 #c9952a;
+}
+.gm-lvlbar {
+  width: 56px;
+  height: 8px;
+  border-radius: 6px;
+  background: var(--line);
+  overflow: hidden;
+}
+.gm-lvlbar i {
+  display: block;
+  height: 100%;
+  background: var(--sage);
+  transition: width 0.4s;
+}
+.gm-streak {
+  color: var(--terra);
+}
+.gm-demo {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.gm-tools {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.gm-search-wrap {
+  position: relative;
+  width: min(240px, 40vw);
+}
+.gm-search {
+  width: 100%;
+  height: 44px;
+  border: 0;
+  border-radius: 16px;
+  padding: 0 14px;
+  font:
+    700 16px Nunito,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow:
+    0 0 0 3px #fff,
+    3px 5px 0 3px rgba(59, 50, 38, 0.18);
+}
+.gm-search::placeholder {
+  color: var(--soft);
+}
+.gm-results {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  padding: 6px;
+  max-height: 50vh;
+  overflow: auto;
+}
+.gm-list button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  gap: 8px;
+  align-items: center;
+  background: none;
+  padding: 8px 10px;
+  border-radius: 10px;
+  min-height: 44px;
+}
+.gm-list button:hover {
+  background: #f6ecd8;
+}
+.gm-list .gm-row-text {
+  overflow: hidden;
+}
+.gm-list .gm-row-name {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gm-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.gm-sub {
+  color: var(--soft);
+  font-size: 13px;
+}
+.gm-ib {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font:
+    600 17px Fredoka,
+    sans-serif;
+}
+.gm-queue {
+  position: absolute;
+  left: 12px;
+  top: 86px;
+  width: 230px;
+  padding: 10px 6px 6px;
+  max-height: calc(100% - 200px);
+  overflow: auto;
+}
+.gm-queue h2,
+.gm-overflow h2 {
+  font:
+    600 15px Fredoka,
+    sans-serif;
+  margin: 0 8px 4px;
+  color: var(--ink);
+}
+.gm-queue .gm-empty {
+  margin: 4px 10px 8px;
+  color: var(--soft);
+  font-size: 14px;
+}
+.gm-overflow {
+  position: absolute;
+  right: 12px;
+  top: 86px;
+  width: 260px;
+  padding: 10px 6px 6px;
+  max-height: calc(100% - 220px);
+  overflow: auto;
+}
+.gm-honk {
+  position: absolute;
+  right: 16px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--terra) !important;
+  color: #fff !important;
+  font:
+    600 15px/1.1 Fredoka,
+    sans-serif !important;
+  box-shadow:
+    0 0 0 4px #fff,
+    4px 6px 0 4px rgba(59, 50, 38, 0.2);
+}
+.gm-honk b {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: var(--mustard);
+  color: var(--ink);
+  border-radius: 12px;
+  min-width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 3px #fff;
+  font-size: 14px;
+}
+.gm-card {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translate(-50%, calc(100% + 60px));
+  visibility: hidden;
+  width: min(440px, calc(100% - 24px));
+  padding: 16px 18px 18px;
+  transition:
+    transform 0.35s cubic-bezier(0.2, 1.3, 0.4, 1),
+    visibility 0s 0.35s;
+}
+.gm-card.gm-open {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  transition: transform 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.gm-card h3 {
+  font:
+    600 22px/1.1 Fredoka,
+    sans-serif;
+  margin: 0 0 2px;
+  padding-right: 44px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.gm-card .gm-msg {
+  background: #f6ecd8;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 12px 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.gm-card .gm-msg small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.gm-card .gm-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gm-meter {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--soft);
+  flex-wrap: wrap;
+}
+.gm-meter b {
+  color: var(--ink);
+}
+.gm-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--line);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gm-btn.gm-go {
+  background: var(--sage);
+  color: #fff !important;
+  box-shadow: none;
+}
+.gm-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f6ecd8;
+  font-weight: 800;
+}
+.gm-toasts {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  pointer-events: none;
+  width: min(420px, 90%);
+}
+.gm-toast {
+  padding: 8px 14px;
+  font-weight: 800;
+  animation: gm-pop 2.6s forwards;
+  text-align: center;
+}
+@keyframes gm-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.9);
+  }
+  10% {
+    opacity: 1;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.gm-start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(127, 184, 196, 0.45);
+  backdrop-filter: blur(3px);
+}
+.gm-start .gm-sticker {
+  padding: 26px 28px;
+  max-width: 380px;
+  text-align: center;
+}
+.gm-start h2 {
+  font:
+    600 34px/1.05 Fredoka,
+    sans-serif;
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+.gm-start p {
+  margin: 0 0 16px;
+  color: var(--soft);
+}
+.gm-start .gm-row {
+  display: grid;
+  gap: 8px;
+}
+.gm-note {
+  position: absolute;
+  left: 12px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  font-size: 13px;
+  color: #24474e;
+  opacity: 0.85;
+}
+@media (max-width: 700px) {
+  .gm-queue,
+  .gm-note,
+  .gm-brand h1 {
+    display: none;
+  }
+  .gm-toasts {
+    top: 120px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-card {
+    transition: none;
+  }
+  .gm-toast {
+    animation-name: gm-fade;
+  }
+}
+@keyframes gm-fade {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
